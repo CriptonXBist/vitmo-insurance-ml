@@ -1,0 +1,24 @@
+name: Check Notebooks Strip Outputs
+on: 
+  pull_request:
+    paths: ["**/*.ipynb"]
+  workflow_dispatch:
+    
+jobs: 
+  check:
+    name: Check notebooks
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with: 
+          python-version: "3.12"
+        
+      - name: Install nbstripout
+        run: pip install nbstripout
+        
+      - name: Verify notebooks
+        run: find . -name '*.ipynb' -size +10c -exec nbstripout --verify {} +
