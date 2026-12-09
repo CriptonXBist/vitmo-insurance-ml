@@ -4,8 +4,15 @@ from pathlib import Path
 import requests
 import streamlit as st
 
+st.set_page_config(
+    page_title="Предсказание покупки страховки",
+    page_icon="🚗",
+    layout="centered",
+)
+
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 PAGE_ICON = Path(__file__).with_name("favicon.svg")
+
 
 st.set_page_config(
     page_title="VITMO — прогноз страхования",
@@ -13,6 +20,7 @@ st.set_page_config(
     layout="wide",
     initial_sidebar_state="collapsed",
 )
+
 
 st.markdown(
     """
