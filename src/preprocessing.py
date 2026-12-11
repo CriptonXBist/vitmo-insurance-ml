@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 from sklearn.preprocessing import MinMaxScaler, StandardScaler
 
-from src.config import (HOLD_OUT_SIZE, PROCESSED_DATA_DIR, RAW_TRAIN_FILE,
+from src.config import (HOLD_OUT_SIZE, PROCESSED_DIR, RAW_TRAIN_FILE,
                         TARGET_COL, VARIANTS)
 
 
@@ -38,8 +38,13 @@ def load_and_split(path: str = str(RAW_TRAIN_FILE), hold_out_size: int = HOLD_OU
     return train_df, test_df, test_target
 
 
+<<<<<<< HEAD
 def load_variant(name: str, data_dir: Path = PROCESSED_DATA_DIR):
     """Загрузка готового варианта: (train, test, features, cat_features)."""
+=======
+def load_variant(name: str, data_dir: Path = PROCESSED_DIR):
+    """Загрузка готового варианта датасета: (train, test, features, cat_features)."""
+>>>>>>> 686984b20a2f246d62d0c6bf3eafa907735b2eeb
     cfg = VARIANTS[name]
     train = pd.read_parquet(Path(data_dir) / cfg["train"])
     test = pd.read_parquet(Path(data_dir) / cfg["test"])
@@ -51,7 +56,7 @@ def load_variant(name: str, data_dir: Path = PROCESSED_DATA_DIR):
     return train, test, features, cat
 
 
-def combine_variants(parts: list, data_dir: Path = PROCESSED_DATA_DIR):
+def combine_variants(parts: list, data_dir: Path = PROCESSED_DIR):
     """Сборка нового датасета из колонок разных вариантов (строки выровнены).
 
     parts = [("v5_benchmark", None), ("v1_te", ["Region_Code_target_enc"])]
