@@ -39,12 +39,12 @@ def load_and_split(path: str = str(RAW_TRAIN_FILE), hold_out_size: int = HOLD_OU
 
 
 def load_variant(name: str, data_dir: Path = PROCESSED_DATA_DIR):
-    """Загрузка готового варианта датасета: (train, test, features, cat_features)."""
+    """Загрузка готового варианта: (train, test, features, cat_features)."""
     cfg = VARIANTS[name]
     train = pd.read_parquet(Path(data_dir) / cfg["train"])
     test = pd.read_parquet(Path(data_dir) / cfg["test"])
     cat = list(cfg["cat_features"])
-    if cat:  # CatBoost требует str/category для нативных категорий
+    if cat:                      # CatBoost требует str для нативных категорий
         train[cat] = train[cat].astype(str)
         test[cat] = test[cat].astype(str)
     features = [c for c in train.columns if c != TARGET_COL]
@@ -55,7 +55,7 @@ def combine_variants(parts: list, data_dir: Path = PROCESSED_DATA_DIR):
     """Сборка нового датасета из колонок разных вариантов (строки выровнены).
 
     parts = [("v5_benchmark", None), ("v1_te", ["Region_Code_target_enc"])]
-    None — взять все признаки варианта; Response берётся из первого варианта.
+    None — все признаки варианта; Response берётся из первого варианта.
     """
     tr_out, te_out, n = None, None, None
     for name, cols in parts:
@@ -76,13 +76,12 @@ def combine_variants(parts: list, data_dir: Path = PROCESSED_DATA_DIR):
 
 
 def scale_features(train_df, test_df, features, cat_features=None, method="standard"):
-    """Масштабирование числовых признаков полностью в памяти, ничего не пишется на диск.
+    """Масштабирование в памяти, на диск ничего не пишется.
 
     Скалер обучается ТОЛЬКО на train и сразу применяется к train и test.
     method: "standard" (Z-score) или "minmax" ([0, 1]).
-    Возвращает (train_scaled, test_scaled, scaler) — scaler остаётся в памяти,
-    при необходимости им можно.transform() новые данные.
-    Для CatBoost масштабирование не нужно; для LogReg / RF / SVM — обязательно.
+    Возвращает (train_scaled, test_scaled, scaler).
+    Для CatBoost не нужно; для LogReg / RF / SVM — обязательно.
     """
     if method not in ("standard", "minmax"):
         raise ValueError("method должен быть 'standard' или 'minmax'")
