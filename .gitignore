@@ -258,7 +258,9 @@ Thumbs.db
 
 # ===== MLflow / ClearML =====
 mlruns/
+mlflow.db
 clearml/
+catboost_info/
 
 # ===== Презентация =====
 presentation/*.pptx
