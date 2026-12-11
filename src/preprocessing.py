@@ -37,14 +37,8 @@ def load_and_split(path: str = str(RAW_TRAIN_FILE), hold_out_size: int = HOLD_OU
     test_df = test_df.drop(TARGET_COL, axis=1)
     return train_df, test_df, test_target
 
-
-<<<<<<< HEAD
-def load_variant(name: str, data_dir: Path = PROCESSED_DATA_DIR):
-    """Загрузка готового варианта: (train, test, features, cat_features)."""
-=======
 def load_variant(name: str, data_dir: Path = PROCESSED_DIR):
-    """Загрузка готового варианта датасета: (train, test, features, cat_features)."""
->>>>>>> 686984b20a2f246d62d0c6bf3eafa907735b2eeb
+    """Загрузка готового варианта: (train, test, features, cat_features)."""
     cfg = VARIANTS[name]
     train = pd.read_parquet(Path(data_dir) / cfg["train"])
     test = pd.read_parquet(Path(data_dir) / cfg["test"])
