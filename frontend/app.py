@@ -13,14 +13,12 @@ st.set_page_config(
 API_URL = os.getenv("API_URL", "http://localhost:8000")
 PAGE_ICON = Path(__file__).with_name("favicon.svg")
 
-
 st.set_page_config(
     page_title="VITMO — прогноз страхования",
     page_icon=str(PAGE_ICON),
     layout="wide",
     initial_sidebar_state="collapsed",
 )
-
 
 st.markdown(
     """
