@@ -68,7 +68,31 @@ test_locked.parquet содержит последние 1 000 000 строк
 **Данные:** [Яндекс.Диск — вставить ссылку]
 Распаковать в `data/processed/`. Инструкция по исходному CSV — `data/DATA_SETUP.md`.
 
-## 4. Как использовать
+## 4. Признаки итогового ансамбля V5
+
+1. Age
+2. Driving_License
+3. Region_Code
+4. Previously_Insured
+5. Annual_Premium
+6. Policy_Sales_Channel
+7. Vintage
+8. Vehicle_Age_enc
+9. Vehicle_Damage_enc
+10. Gender_enc
+
+Driving_License сохранён в варианте V5.
+
+Первоначальный список FINAL_FEATURES из 15 признаков
+относится к отдельному экспериментальному варианту.
+
+Порядок и типы признаков при инференсе определяются
+метаданными экспортированной модели.
+
+Версия предобработки должна соответствовать версии
+данных, использованной при обучении модели.
+
+## 5. Как использовать
 ```python
 from src.preprocessing import load_variant, combine_variants, scale_features
 
@@ -78,3 +102,4 @@ train, test, features, cat = load_variant("v5_benchmark")
 tr, te = combine_variants([("v5_benchmark", None),
                            ("v1_te", ["Region_Code_target_enc",
                                       "Policy_Sales_Channel_target_enc"])])
+
