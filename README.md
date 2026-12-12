@@ -81,7 +81,6 @@
 - Optuna
 - FastAPI
 - Streamlit
-- React, TypeScript, Vite
 - MLflow
 - Docker, Docker Compose
 - GitHub Actions
@@ -99,7 +98,6 @@
 - [Подготовка данных](data/DATA_SETUP.md)
 - [Результаты экспериментов](docs/EXPERIMENTS.md)
 - [Архитектура](docs/architecture.md)
-- [Чек-лист финальной приёмки](docs/RELEASE_CHECKLIST.md)
 
 ## 8. Запуск исследовательской части
 
@@ -116,12 +114,6 @@ python -m pip install -r requirements.txt
 
 ## 9. Состояние приложения
 
-Исследовательская часть реализована.
-Backend, Frontend, MLflow и контейнеризация находятся
-на этапе финальной интеграции.
-
-Инструкция запуска приложения будет зафиксирована
-после успешной проверки итоговой конфигурации.
 
 ## 10. Лицензия
 
