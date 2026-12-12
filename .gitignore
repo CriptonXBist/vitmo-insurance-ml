@@ -289,3 +289,7 @@ Thumbs.db
 
 # ===== Отчеты EDA =====
 eda_report.html
+
+
+# Local JavaScript dependencies
+node_modules/
