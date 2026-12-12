@@ -137,7 +137,7 @@ jobs:
             docker pull cr.yandex/${{ vars.YC_REGISTRY_ID }}/frontend:latest
             docker stop frontend || true && docker rm frontend || true
             docker run -d --name frontend --restart unless-stopped \
-              -p 80:8501 \
+              -p 127.0.0.1:8088:8501 \
               -e API_URL="${{ steps.deploy-backend.outputs.backend-url }}" \
               -e PORT="8501" \
               cr.yandex/${{ vars.YC_REGISTRY_ID }}/frontend:latest
