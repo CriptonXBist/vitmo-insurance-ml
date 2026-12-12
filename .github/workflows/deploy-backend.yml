@@ -125,7 +125,7 @@ jobs:
         if: needs.changes.outputs.frontend == 'true'
         uses: appleboy/ssh-action@v1.2.0
         with:
-          host: $ {{ secrets.FRONTEND_VM_HOST }}
+          host: ${{ secrets.FRONTEND_VM_HOST }}
           username: ${{ secrets.FRONTEND_VM_USER }}
           key: ${{ secrets.FRONTEND_VM_SSH_KEY }}
           script: |
