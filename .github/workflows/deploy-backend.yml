@@ -33,7 +33,7 @@ jobs:
 
       - name: Export & verify @champion model bundle
         run: |
-          pip install --quiet mlflow pandas scikit-learn joblib lightgbm xgboost-cpu
+          pip install --quiet mlflow pandas scikit-learn joblib lightgbm xgboost-cpu catboost
           PYTHONPATH=. python scripts/export_champion.py
 
       - name: Get Yandex Cloud IAM token
