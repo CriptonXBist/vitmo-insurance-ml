@@ -125,6 +125,8 @@ jobs:
         env:
           YC_IAM_TOKEN: ${{ steps.yc-auth.outputs.token }}
         run: |
+          curl -sSL https://storage.yandexcloud.net/yandexcloud-yc/install.sh | bash -s -- -i "$HOME/yandex-cloud" -n
+          export PATH="$HOME/yandex-cloud/bin:$PATH"
           yc serverless container revision deploy \
             --folder-id "${{ vars.YC_FOLDER_ID }}" \
             --container-name "${{ vars.YC_FRONTEND_CONTAINER_NAME }}" \
