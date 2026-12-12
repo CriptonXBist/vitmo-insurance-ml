@@ -12,6 +12,32 @@ st.set_page_config(
 )
 
 API_URL = os.getenv("API_URL", "http://localhost:8000").rstrip("/")
+METADATA_TOKEN_URL = (
+    "http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token"
+)
+_iam_cache = {"token": None, "expires_at": 0.0}
+
+def get_api_headers() -> dict[str, str]:
+    # Skip IAM auth during local docker-compose development
+    if "containers.yandexcloud.net" not in API_URL:
+        return {}
+
+    now = time.monotonic()
+    if _iam_cache["token"] and now < _iam_cache["expires_at"]:
+        return {"Authorization": f"Bearer {_iam_cache['token']}"}
+
+    resp = requests.get(
+        METADATA_TOKEN_URL,
+        headers={"Metadata-Flavor": "Google"},
+        timeout=3,
+    )
+    resp.raise_for_status()
+    data = resp.json()
+
+    _iam_cache["token"] = data["access_token"]
+    # Refresh 5 minutes before the ~12h expiry
+    _iam_cache["expires_at"] = now + max(data.get("expires_in", 3600) - 300, 60)
+    return {"Authorization": f"Bearer {_iam_cache['token']}"}
 
 st.markdown(
     """
@@ -388,7 +414,7 @@ if submitted:
 
     try:
         with st.spinner("Рассчитываем вероятность…"):
-            response = requests.post(f"{API_URL}/predict", json=payload, timeout=10)
+            response = requests.post(f"{API_URL}/predict", json=payload, headers=get_api_headers(), timeout=30)
         response.raise_for_status()
         result = response.json()
         probability = result.get("probability")
