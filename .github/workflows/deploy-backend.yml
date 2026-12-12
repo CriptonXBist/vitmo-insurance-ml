@@ -1,4 +1,4 @@
-name: Build & Deploy Backend (with Champion Model)
+name: Build & Deploy Backend + Frontend
 
 on:
   push:
@@ -12,7 +12,37 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.detect.outputs.backend }}
+      frontend: ${{ steps.detect.outputs.frontend }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+
+      - name: Detect changed services
+        id: detect
+        run: |
+          if [ "${{ github.event_name }}" != "push" ]; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+              echo "frontend=true" >> $GITHUB_OUTPUT"
+            else
+              echo "frontend=false" >> $GITHUB_OUTPUT"
+            fi
+          else
+            CHANGED=$(git diff --name-only HEAD~1 HEAD || true)
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            if echo "$CHANGED" | grep -qE '^(frontend/|docker-compose\.yml$)'; then
+              echo "frontend=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "frontend=false" >> "$GITHUB_OUTPUT"
+            fi
+          fi
   build-and-deploy:
+    needs: changes
     runs-on: ubuntu-latest
     env:
       MLFLOW_TRACKING_URI: ${{ secrets.MLFLOW_TRACKING_URI }}
@@ -51,10 +81,20 @@ jobs:
 
       - name: Build & push backend image (with baked 150MB model_bundle)
         run: |
-          IMAGE="cr.yandex/${{ vars.YC_REGISTRY_ID }}/backend:${{ github.sha }}"
-          docker build -t "$IMAGE" .
-          docker push "$IMAGE"
-          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          BACKEND_BASE="cr.yandex/${{ vars.YC_REGISTRY_ID }}/backend"
+          docker build -t "${BACKEND_BASE}:${{ github.sha }}" -t "${BACKEND_BASE}:latest" -f Dockerfile .
+          docker push "${BACKEND_BASE}:${{ github.sha }}"
+          docker push "${BACKEND_BASE}:latest"  
+          echo "BACKEND_IMAGE=${BACKEND_BASE}:${{ github.sha }}" >> "$GITHUB_ENV"
+
+      - name: Build & push frontend image
+        if: needs.changes.outputs.frontend == 'true'
+        run: |
+          FRONTEND_BASE="cr.yandex/${{ vars.YC_REGISTRY_ID }}/frontend"
+          docker build -t "${FRONTEND_BASE}:${{ github.sha }}" -t "${FRONTEND_BASE}:latest" -f frontend/Dockerfile ./frontend
+          docker push "${FRONTEND_BASE}:${{ github.sha }}"
+          docker push "${FRONTEND_BASE}:latest"
+          echo "FRONTEND_IMAGE=${FRONTEND_BASE}:${{ github.sha }}" >> "$GITHUB_ENV"
 
       - name: Install yc CLI & deploy Serverless Container revision
         env:
@@ -66,9 +106,33 @@ jobs:
           yc serverless container revision deploy \
             --folder-id "${{ vars.YC_FOLDER_ID }}" \
             --container-name "${{ vars.YC_CONTAINER_NAME }}" \
-            --image "$IMAGE" \
+            --image "$BACKEND_IMAGE" \
             --cores 2 \
             --memory 2GB \
             --concurrency 8 \
             --execution-timeout 30s \
-            --service-account-id "${{ secrets.YC_BACKEND_RUNTIME_SA_ID }}"
+            --service-account-id "${{ secrets.YC_BACKEND_RUNTIME_SA_ID }}" \
+            --environment "MODEL_BUNDLE_DIR=/app/model_bundle"
+          
+          BACKEND_URL=$(yc serverless container get \
+            --folder-id "${{ vars.YC_FOLDER_ID }}" \
+            --name "${{ vars.YC_CONTAINER_NAME }}" \
+            --format json | jq -r '.url' | sed 's:/*$::')
+          echo "backend_url=$BACKEND_URL" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy Frontend Serverless Container
+        if: needs.changes.outputs.frontend == 'true'
+        env:
+          YC_IAM_TOKEN: ${{ steps.yc-auth.outputs.token }}
+        run: |
+          yc serverless container revision deploy \
+            --folder-id "${{ vars.YC_FOLDER_ID }}" \
+            --container-name "${{ vars.YC_FRONTEND_CONTAINER_NAME }}" \
+            --image "$FRONTEND_IMAGE" \
+            --cores 1 \
+            --memory 1GB \
+            --concurrency 8 \
+            --min-instances 0 \
+            --execution-timeout 600s \
+            --service-account-id "${{ secrets.YC_BACKEND_RUNTIME_SA_ID }}" \
+            --environment "API_URL=${{ steps.deploy-backend.outputs.backend-url }}"
