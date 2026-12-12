@@ -26,6 +26,50 @@ class ProbabilisticClassifier(Protocol):
     def predict_proba(self, X: Any) -> np.ndarray: ...
 
 
+class InsuranceBundleModel(mlflow.pyfunc.PythonModel):
+    def __init__(self, features, categories, threshold, weights, artifact_keys):
+        self.features = list(features)
+        self.categories = categories
+        self.threshold = float(threshold)
+        self.weights = {k: float(v) for k, v in weights.items()}
+        self.artifact_keys = list(artifact_keys)
+
+    def load_context(self, context):
+        self.bundles = {}
+        for key in self.artifact_keys:
+            raw = joblib.load(context.artifacts[key])
+            self.bundles[key] = list(raw["models"]) if isinstance(raw, dict) else list(raw)
+
+    @staticmethod
+    def _predict_bundles(model_input, bundles, features, categories, weights, threshold, return_proba=False):
+        df = (
+            model_input[features].copy()
+            if isinstance(model_input, pd.DataFrame)
+            else pd.DataFrame(model_input)[features]
+        )
+        for col, cats in categories.items():
+            df[col] = df[col].astype(str).astype(pd.CategoricalDtype(categories=cats))
+
+        probs = np.zeros(len(df), dtype=np.float64)
+        for key, models in bundles.items():
+            probs += float(weights[key]) * np.mean([m.predict_proba(df)[:, 1] for m in models], axis=0)
+
+        probs = probs.astype(np.float32)
+        if return_proba:
+            return probs
+        return (probs >= float(threshold)).astype(np.int32)
+
+    def predict(self, model_input, params=None):
+        return self._predict_bundles(
+            model_input=model_input,
+            bundles=self.bundles,
+            features=self.features,
+            categories=self.categories,
+            weights=self.weights,
+            threshold=self.threshold,
+            return_proba=bool((params or {}).get("return_proba", False)),
+        )
+
 FitParams = dict[str, Any] | Callable[[Any, Any], dict[str, Any]] | None
 
 
