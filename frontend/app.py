@@ -419,10 +419,15 @@ if submitted:
         response.raise_for_status()
         result = response.json()
         probability = result.get("probability")
+        verdict = result.get("prediction")
 
-        if not isinstance(probability, (int, float)) or not 0 <= probability <= 1:
+        if not isinstance(probability, (int, float)) or not 0 <= probability <= 1 or not isinstance(verdict, int) or not verdict in (0, 1):
             st.error("Сервис вернул некорректный формат прогноза.")
         else:
+            if verdict == 1:
+                text = "вероятно, купит"
+            elif verdict == 0:
+                text = "вероятно, не купит"
             st.markdown(
                 f"""
                 <div class="result-card" role="status">
@@ -430,6 +435,8 @@ if submitted:
                     <div>
                         <div class="result-label">Вероятность отклика по оценке модели</div>
                         <div class="result-value">{probability:.1%}</div>
+                        <div class="result-value">Вердикт:</div>
+                        <div class="result-value">{text}</div
                     </div>
                 </div>
                 <p class="disclaimer">
