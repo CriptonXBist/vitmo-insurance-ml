@@ -435,7 +435,7 @@ if submitted:
                     <div>
                         <div class="result-label">Вероятность отклика по оценке модели</div>
                         <div class="result-value">{probability:.1%}</div>
-                        <div class="result-value">Вердикт:</div>
+                        <div class="result-label">Вердикт:</div>
                         <div class="result-value">{text}</div
                     </div>
                 </div>
